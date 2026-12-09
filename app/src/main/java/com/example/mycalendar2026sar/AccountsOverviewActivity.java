@@ -170,12 +170,7 @@ public class AccountsOverviewActivity extends AppCompatActivity {
             valueTv.setTextColor(ContextCompat.getColor(this, R.color.light_green));
             valueTv.setTextSize(totalBalancesByCurrency.size() > 1 ? 24 : 28);
 
-            String formattedValue;
-            if ("LBP".equalsIgnoreCase(curr)) {
-                formattedValue = CurrencyFormatter.formatLbpAmount(total) + " LBP";
-            } else {
-                formattedValue = String.format(Locale.US, "%,.2f %s", total, curr);
-            }
+            String formattedValue = CurrencyFormatter.formatAmount(total, curr);
             valueTv.setText(formattedValue);
 
             block.addView(labelTv);
@@ -302,15 +297,9 @@ public class AccountsOverviewActivity extends AppCompatActivity {
 
             String curr = item.currency;
 
-            if ("LBP".equalsIgnoreCase(curr)) {
-                holder.balance.setText(CurrencyFormatter.formatLbpAmount(item.balance) + " LBP");
-                holder.in.setText("This month In: " + CurrencyFormatter.formatLbpAmount(item.monthIn) + " LBP");
-                holder.out.setText("This month Out: " + CurrencyFormatter.formatLbpAmount(item.monthOut) + " LBP");
-            } else {
-                holder.balance.setText(String.format(Locale.US, "%,.2f %s", item.balance, curr));
-                holder.in.setText(String.format(Locale.US, "This month In: %,.2f %s", item.monthIn, curr));
-                holder.out.setText(String.format(Locale.US, "This month Out: %,.2f %s", item.monthOut, curr));
-            }
+            holder.balance.setText(CurrencyFormatter.formatAmount(item.balance, curr));
+            holder.in.setText("This month In: " + CurrencyFormatter.formatAmount(item.monthIn, curr));
+            holder.out.setText("This month Out: " + CurrencyFormatter.formatAmount(item.monthOut, curr));
 
             holder.itemView.setOnClickListener(v -> listener.onAccountClick(item.account));
         }

@@ -247,11 +247,8 @@ public class CashCalculatorActivity extends AppCompatActivity {
     }
 
     private String formatValue(double value) {
-        if (value == (long) value) {
-            return String.format(Locale.US, "%,d", (long) value);
-        } else {
-            return String.format(Locale.US, "%,.2f", value);
-        }
+        String curr = CountryManager.getSelectedCountry(this).currency;
+        return CurrencyFormatter.formatRawAmount(value, curr);
     }
 
     private void updateOnlineStatusIndicator() {

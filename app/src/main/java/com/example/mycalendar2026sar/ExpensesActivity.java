@@ -1040,13 +1040,12 @@ public class ExpensesActivity extends AppCompatActivity {
                 android.view.View indicatorPlus = editView.findViewById(R.id.indicatorPlus);
                 android.view.View indicatorMinus = editView.findViewById(R.id.indicatorMinus);
 
-                nameInput.setText(account.getName());
-                double absBal = Math.abs(account.getBalance());
-                balanceInput.setText(CurrencyFormatter.formatRawAmount(absBal));
-                CurrencyFormatter.addAmountTextWatcher(balanceInput);
-
                 final String[] selectedCurrency = {account.getCurrency() != null ? account.getCurrency() : "USD"};
                 txtAccountCurrency.setText("Currency: " + selectedCurrency[0]);
+                nameInput.setText(account.getName());
+                double absBal = Math.abs(account.getBalance());
+                balanceInput.setText(CurrencyFormatter.formatRawAmount(absBal, selectedCurrency[0]));
+                CurrencyFormatter.addAmountTextWatcher(balanceInput, selectedCurrency[0]);
 
                 editView.findViewById(R.id.accountCurrencyPicker).setOnClickListener(v1 -> {
                     List<CountryManager.Country> countries = CountryManager.getSortedCountries(ExpensesActivity.this);
@@ -1310,7 +1309,8 @@ public class ExpensesActivity extends AppCompatActivity {
                 }, selectedCal.get(java.util.Calendar.YEAR), selectedCal.get(java.util.Calendar.MONTH), selectedCal.get(java.util.Calendar.DAY_OF_MONTH)).show();
             });
 
-            CurrencyFormatter.addAmountTextWatcher(balanceInput);
+            final String[] addAccountCurrency = {"USD"};
+            CurrencyFormatter.addAmountTextWatcher(balanceInput, addAccountCurrency[0]);
 
             addView.findViewById(R.id.btnCancelAccount).setOnClickListener(v1 -> addDialog.dismiss());
 
@@ -1847,16 +1847,7 @@ public class ExpensesActivity extends AppCompatActivity {
     }
 
     private String formatAccountAmount(double amount, String currency) {
-        String curr = (currency == null || currency.trim().isEmpty()) ? "USD" : currency.trim();
-        if ("LBP".equalsIgnoreCase(curr)) {
-            return CurrencyFormatter.formatLbpAmount(amount) + " LBP";
-        } else {
-            if (amount == (long) amount) {
-                return String.format(Locale.US, "%,d %s", (long) amount, curr);
-            } else {
-                return String.format(Locale.US, "%,.2f %s", amount, curr);
-            }
-        }
+        return CurrencyFormatter.formatAmount(amount, currency);
     }
 
     private void setupMultiCurrencyTotalUI() {
@@ -2128,15 +2119,9 @@ public class ExpensesActivity extends AppCompatActivity {
             TextView balTv = row.findViewById(R.id.statBalance);
 
             titleTv.setText(curr);
-            if ("LBP".equalsIgnoreCase(curr)) {
-                if (inTv != null) inTv.setText(CurrencyFormatter.formatLbpAmount(in));
-                if (outTv != null) outTv.setText(CurrencyFormatter.formatLbpAmount(out));
-                if (balTv != null) balTv.setText(CurrencyFormatter.formatLbpAmount(in - out));
-            } else {
-                if (inTv != null) inTv.setText(String.format(Locale.US, "%,.2f", in));
-                if (outTv != null) outTv.setText(String.format(Locale.US, "%,.2f", out));
-                if (balTv != null) balTv.setText(String.format(Locale.US, "%,.2f", in - out));
-            }
+            if (inTv != null) inTv.setText(CurrencyFormatter.formatRawAmount(in, curr));
+            if (outTv != null) outTv.setText(CurrencyFormatter.formatRawAmount(out, curr));
+            if (balTv != null) balTv.setText(CurrencyFormatter.formatRawAmount(in - out, curr));
             
             footerContainer.addView(row);
         }
@@ -2174,9 +2159,7 @@ public class ExpensesActivity extends AppCompatActivity {
                 TextView prevTv = new TextView(this);
                 prevTv.setTextColor(Color.parseColor("#8BC34A"));
                 prevTv.setTextSize(12);
-                String prevValStr = "LBP".equalsIgnoreCase(curr)
-                        ? CurrencyFormatter.formatLbpAmount(prevBalMap.getOrDefault(curr, 0.0))
-                        : String.format(Locale.US, "%,.2f", prevBalMap.getOrDefault(curr, 0.0));
+                String prevValStr = CurrencyFormatter.formatRawAmount(prevBalMap.getOrDefault(curr, 0.0), curr);
                 prevTv.setText(curr + " Previous: " + prevValStr);
                 
                 android.widget.RelativeLayout.LayoutParams lpPrev = new android.widget.RelativeLayout.LayoutParams(
@@ -2188,9 +2171,7 @@ public class ExpensesActivity extends AppCompatActivity {
                 TextView finalTv = new TextView(this);
                 finalTv.setTextColor(Color.WHITE);
                 finalTv.setTextSize(12);
-                String finalValStr = "LBP".equalsIgnoreCase(curr)
-                        ? CurrencyFormatter.formatLbpAmount(finalBalMap.getOrDefault(curr, 0.0))
-                        : String.format(Locale.US, "%,.2f", finalBalMap.getOrDefault(curr, 0.0));
+                String finalValStr = CurrencyFormatter.formatRawAmount(finalBalMap.getOrDefault(curr, 0.0), curr);
                 finalTv.setText(curr + " Final: " + finalValStr);
                 
                 android.widget.RelativeLayout.LayoutParams lpFinal = new android.widget.RelativeLayout.LayoutParams(
@@ -2627,10 +2608,11 @@ public class ExpensesActivity extends AppCompatActivity {
             String notes = t.getTitle() != null ? t.getTitle() : "";
             if (notes.length() > 22) notes = notes.substring(0, 22) + "..";
 
-            String cashInStr = t.isCashIn() ? String.format(Locale.US, "%,.2f", t.getAmount()) : "";
-            String cashOutStr = !t.isCashIn() ? String.format(Locale.US, "%,.2f", t.getAmount()) : "";
+            String curr = t.getCurrency();
+            String cashInStr = t.isCashIn() ? CurrencyFormatter.formatRawAmount(t.getAmount(), curr) : "";
+            String cashOutStr = !t.isCashIn() ? CurrencyFormatter.formatRawAmount(t.getAmount(), curr) : "";
             Double bal = balanceAfterById.get(t.getId());
-            String balStr = String.format(Locale.US, "%,.2f", bal != null ? bal : 0.0);
+            String balStr = CurrencyFormatter.formatRawAmount(bal != null ? bal : 0.0, curr);
 
             canvas.drawText(String.valueOf(no++), 30, y, paint);
             canvas.drawText(dateStr, 65, y, paint);
@@ -2721,10 +2703,11 @@ public class ExpensesActivity extends AppCompatActivity {
         for (Transaction t : filtered) {
             String dateStr = sdf.format(new Date(t.getTimestamp()));
             String notes = t.getTitle() != null ? t.getTitle().replace(",", " ") : "";
-            String cashInStr = t.isCashIn() ? String.format(Locale.US, "%.2f", t.getAmount()) : "";
-            String cashOutStr = !t.isCashIn() ? String.format(Locale.US, "%.2f", t.getAmount()) : "";
+            String curr = t.getCurrency();
+            String cashInStr = t.isCashIn() ? CurrencyFormatter.formatRawAmount(t.getAmount(), curr) : "";
+            String cashOutStr = !t.isCashIn() ? CurrencyFormatter.formatRawAmount(t.getAmount(), curr) : "";
             Double bal = balanceAfterById.get(t.getId());
-            String balStr = String.format(Locale.US, "%.2f", bal != null ? bal : 0.0);
+            String balStr = CurrencyFormatter.formatRawAmount(bal != null ? bal : 0.0, curr);
 
             csv.append(no++).append(",")
                .append(dateStr).append(",")

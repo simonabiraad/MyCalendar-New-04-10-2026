@@ -381,15 +381,9 @@ public class ExpensesCalendarActivity extends AppCompatActivity {
 
                 if (titleTv != null) titleTv.setText(curr);
 
-                if ("LBP".equalsIgnoreCase(curr)) {
-                    if (inTv != null) inTv.setText(CurrencyFormatter.formatLbpAmount(in));
-                    if (outTv != null) outTv.setText(CurrencyFormatter.formatLbpAmount(out));
-                    if (balTv != null) balTv.setText(CurrencyFormatter.formatLbpAmount(bal));
-                } else {
-                    if (inTv != null) inTv.setText(String.format(Locale.US, "%,.2f", in));
-                    if (outTv != null) outTv.setText(String.format(Locale.US, "%,.2f", out));
-                    if (balTv != null) balTv.setText(String.format(Locale.US, "%,.2f", bal));
-                }
+                if (inTv != null) inTv.setText(CurrencyFormatter.formatRawAmount(in, curr));
+                if (outTv != null) outTv.setText(CurrencyFormatter.formatRawAmount(out, curr));
+                if (balTv != null) balTv.setText(CurrencyFormatter.formatRawAmount(bal, curr));
 
                 footerGroup.addView(row);
             }

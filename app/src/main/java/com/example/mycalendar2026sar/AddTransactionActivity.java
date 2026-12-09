@@ -407,11 +407,7 @@ public class AddTransactionActivity extends AppCompatActivity {
             setMode(t.getType());
             currentCurrency = t.getCurrency();
             txtCurrency.setText("Currency: " + currentCurrency);
-            if ("LBP".equalsIgnoreCase(t.getCurrency())) {
-                editAmount.setText(CurrencyFormatter.formatLbpAmount(t.getAmount()));
-            } else {
-                editAmount.setText(String.format(Locale.US, "%,.2f", t.getAmount()));
-            }
+            editAmount.setText(CurrencyFormatter.formatRawAmount(t.getAmount(), t.getCurrency()));
             editItems.setText(t.getTitle());
             editNotes.setText(t.getNotes());
             selectedDateTime.setTimeInMillis(t.getTimestamp());
